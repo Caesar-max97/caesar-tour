@@ -1,16 +1,61 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { Menu, Search, Bell, Languages, Sun, Moon, User } from 'lucide-react'
+import useAuth from '../hooks/useAuth'
 
 export default function Navbar({ onMenuClick }) {
+  const { user, profile, signOut } = useAuth()
+  const navigate = useNavigate()
   const [dark, setDark] = useState(
     document.documentElement.classList.contains('dark')
   )
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [menuError, setMenuError] = useState('')
+  const [signingOut, setSigningOut] = useState(false)
+  const menuRef = useRef(null)
+  const menuButtonRef = useRef(null)
+
+  useEffect(() => {
+    if (!menuOpen) return undefined
+
+    function closeOnOutsideClick(event) {
+      if (!menuRef.current?.contains(event.target)) setMenuOpen(false)
+    }
+
+    function closeOnEscape(event) {
+      if (event.key === 'Escape') {
+        setMenuOpen(false)
+        menuButtonRef.current?.focus()
+      }
+    }
+
+    document.addEventListener('mousedown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+
+    return () => {
+      document.removeEventListener('mousedown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [menuOpen])
 
   function toggleTheme() {
     const next = !dark
     document.documentElement.classList.toggle('dark', next)
     setDark(next)
+  }
+
+  async function handleSignOut() {
+    setMenuError('')
+    setSigningOut(true)
+    try {
+      await signOut()
+      setMenuOpen(false)
+      navigate('/login', { replace: true })
+    } catch (error) {
+      setMenuError(error.message)
+    } finally {
+      setSigningOut(false)
+    }
   }
 
   const iconButton =
@@ -62,13 +107,63 @@ export default function Navbar({ onMenuClick }) {
         >
           {dark ? <Sun size={20} /> : <Moon size={20} />}
         </button>
-        <Link
-          to="/login"
-          className="ml-1 flex items-center gap-2 rounded-xl bg-gold-500 px-3 py-2 text-sm font-semibold text-forest-900 hover:bg-gold-400"
-        >
-          <User size={18} />
-          <span className="hidden sm:inline">Login</span>
-        </Link>
+        {!user ? (
+          <Link
+            to="/login"
+            className="ml-1 flex items-center gap-2 rounded-xl bg-gold-500 px-3 py-2 text-sm font-semibold text-forest-900 hover:bg-gold-400"
+          >
+            <User size={18} />
+            <span className="hidden sm:inline">Login</span>
+          </Link>
+        ) : (
+          <div className="relative ml-1" ref={menuRef}>
+            <button
+              ref={menuButtonRef}
+              type="button"
+              onClick={() => {
+                setMenuError('')
+                setMenuOpen((open) => !open)
+              }}
+              aria-label="Open account menu"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-controls="account-menu"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-gold-500 text-sm font-bold text-forest-900 hover:bg-gold-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
+            >
+              {profile?.initials || user.email?.slice(0, 1).toUpperCase() || 'U'}
+            </button>
+            {menuOpen && (
+              <div
+                id="account-menu"
+                role="menu"
+                className="absolute right-0 top-full z-30 mt-2 w-52 rounded-xl border border-forest-100 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-[#12221a]"
+              >
+                <Link
+                  to="/profile"
+                  role="menuitem"
+                  onClick={() => setMenuOpen(false)}
+                  className="block rounded-lg px-3 py-2 text-sm font-medium text-forest-900 hover:bg-forest-50 focus-visible:outline-2 focus-visible:outline-gold-500 dark:text-forest-100 dark:hover:bg-white/10"
+                >
+                  Profile
+                </Link>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleSignOut}
+                  disabled={signingOut}
+                  className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-forest-900 hover:bg-forest-50 focus-visible:outline-2 focus-visible:outline-gold-500 disabled:opacity-60 dark:text-forest-100 dark:hover:bg-white/10"
+                >
+                  {signingOut ? 'Signing out...' : 'Sign out'}
+                </button>
+                {menuError && (
+                  <p role="alert" className="px-3 py-2 text-xs text-red-600">
+                    {menuError}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </header>
   )
