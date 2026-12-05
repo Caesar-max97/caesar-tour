@@ -1,8 +1,35 @@
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import MainLayout from './layouts/MainLayout'
+import Placeholder from './pages/Placeholder'
+
+const paths = [
+  'attractions',
+  'directions',
+  'guides',
+  'transport',
+  'trips',
+  'zara',
+  'favourites',
+  'language',
+  'settings',
+  'help',
+  'about',
+  'login',
+]
+
 function App() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-green-900">
-      <h1 className="text-4xl font-bold text-amber-400">Caesar Tour</h1>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<MainLayout />}>
+          <Route index element={<Placeholder />} />
+          {paths.map((p) => (
+            <Route key={p} path={p} element={<Placeholder />} />
+          ))}
+          <Route path="*" element={<Placeholder />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }
 

@@ -1,1 +1,30 @@
 @import "tailwindcss";
+
+@theme {
+  --color-forest-50: #f0f7f2;
+  --color-forest-100: #d9ecde;
+  --color-forest-500: #2f7d4f;
+  --color-forest-700: #1f5a38;
+  --color-forest-900: #0f3d24;
+  --color-gold-400: #e8b84a;
+  --color-gold-500: #d9a42a;
+  --color-cream: #faf6ec;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+html {
+  background-color: var(--color-cream);
+  color: #1c2b22;
+}
+
+html.dark {
+  background-color: #0e1a13;
+  color: #e8efe9;
+}
+
+body {
+  font-family: var(--font-sans);
+  margin: 0;
+}
